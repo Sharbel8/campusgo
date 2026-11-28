@@ -189,7 +189,8 @@ export default function ProductDetailsScreen({ navigation, route }) {
           const on = chosenExtras.indexOf(item.name) !== -1;  //if the extra is in the list, then it is checked
           return (
             <Pressable onPress={() => toggleExtra(item.name)} style={[styles.extra, on && styles.extraOn]}>
-              <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={colors.text} /> //checkbox if checked, square-outline if not checked
+              {/* checkbox when this extra is selected, empty square otherwise */}
+              <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={colors.text} />
               <Text style={styles.extraName}>{item.name}</Text>
               <Text style={styles.extraPrice}>{item.price > 0 ? '+' + money(item.price) : 'Free'}</Text>
             </Pressable>
