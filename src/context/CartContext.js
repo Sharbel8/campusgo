@@ -6,8 +6,8 @@
 //   - CartProvider wraps the whole app (in App.js) and holds the cart.
 //   - Any screen calls useCart() to read it or change it.
 //
-// The cart is saved with AsyncStorage under the key 'cart', so it
-// is still there after the app is closed and opened again.
+// The cart is a field on the signed-in account, so each person
+// keeps their own items. reloadCart() runs after login and sign-out.
 //
 // One cart item looks like this:
 //   {
@@ -22,34 +22,50 @@
 //     quantity: 2,
 //   }
 // =============================================================
-import { createContext, useContext, useState, useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { loadSession, saveAccount } from '../utils/account';
 
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState([]);
-  // true once the saved cart has been read from the phone
-  const [loaded, setLoaded] = useState(false);
+  // The email of the account whose cart is on screen. null means
+  // nobody is signed in, so a change must not be written.
+  const accountEmail = useRef(null);
 
-  // 1) When the app opens, read the saved cart once.
+  // Read the signed-in account's cart. Called at startup, after
+  // login, and after sign-out. The email is cleared first so the
+  // save below cannot write one person's items onto another.
+  async function reloadCart() {
+    accountEmail.current = null;
+    const session = await loadSession();
+    if (session === null) {
+      setItems([]);
+      return;
+    }
+    accountEmail.current = session.email;
+    setItems(session.cart);
+  }
+
   useEffect(() => {
-    AsyncStorage.getItem('cart').then((value) => {
-      if (value !== null) {
-        setItems(JSON.parse(value));
-      }
-      setLoaded(true);
-    });
+    reloadCart();
   }, []);
 
-  // 2) Every time the cart changes, save it again.
-  // We wait for "loaded" so the empty starting cart doesn't
-  // overwrite the saved one before it has been read.
   useEffect(() => {
-    if (loaded) {
-      AsyncStorage.setItem('cart', JSON.stringify(items));
+    const email = accountEmail.current;
+    if (email === null) {
+      return;
     }
-  }, [items, loaded]);
+    // Only write if this account is still the one on screen.
+    // Otherwise a slow save could put one person's cart on another.
+    const cart = items;
+    loadSession().then((session) => {
+      if (session === null || session.email !== email || accountEmail.current !== email) {
+        return;
+      }
+      saveAccount({ cart: cart });
+    });
+  }, [items]);
 
   // The one-store rule: every item comes from the same store,
   // so the store of the first item is the store of the cart.
@@ -114,7 +130,7 @@ export function CartProvider({ children }) {
 
   return (
     <CartContext.Provider
-      value={{ items, cartStoreId, itemCount, subtotal, addItem, changeQuantity, removeItem, clearCart }}
+      value={{ items, cartStoreId, itemCount, subtotal, addItem, changeQuantity, removeItem, clearCart, reloadCart }}
     >
       {children}
     </CartContext.Provider>

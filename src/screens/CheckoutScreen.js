@@ -6,13 +6,13 @@
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import campus from '../data/campus.json';
 import { useCart } from '../context/CartContext';
 import { toMinutes, minutesNow, isStoreOpen } from '../utils/storeHours';
 import AppButton from '../components/AppButton';
 import { colors, spacing, radius, typography } from '../theme/theme';
 import { loadWallet, saveWallet } from '../utils/wallet';
+import { loadSession, saveLocations, loadOrders, saveOrders } from '../utils/account';
 
 const RULES = campus.delivery;
 
@@ -27,10 +27,11 @@ function deliveryFee(subtotal) {
   return RULES.fee;
 }
 
-// Skip it when the same building and room are already saved.
+// Skip it when the same building and room are already saved
+// on this account.
 async function rememberLocation(building, room) {
-  const raw = await AsyncStorage.getItem('locations');
-  const list = raw ? JSON.parse(raw) : [];
+  const session = await loadSession();
+  const list = session ? session.locations.slice() : [];
   for (let i = 0; i < list.length; i++) {
     if (list[i].buildingId === building.id && list[i].room === room) {
       return;
@@ -42,7 +43,7 @@ async function rememberLocation(building, room) {
     buildingName: building.name,
     room: room,
   });
-  await AsyncStorage.setItem('locations', JSON.stringify(list));
+  await saveLocations(list);
 }
 
 function findStore(id) {
@@ -172,10 +173,9 @@ export default function CheckoutScreen({ navigation }) {
     // Keep this building and room on the profile for next time.
     await rememberLocation(building, room.trim());
 
-    const saved = await AsyncStorage.getItem('orders');
-    const orders = saved ? JSON.parse(saved) : [];
+    const orders = await loadOrders();
     orders.unshift(order);
-    await AsyncStorage.setItem('orders', JSON.stringify(orders));
+    await saveOrders(orders);
 
     clearCart();
     navigation.replace('OrderTracking', {
