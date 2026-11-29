@@ -9,8 +9,8 @@
       "name": "UA Caff",
       "category": "Food",
       "prepMinutes": 15,
-      "opens": "0:00",
-      "closes": "22:30",
+      "opens": "7:30",
+      "closes": "15:30",
       "icon": "restaurant"
     },
     {
@@ -18,8 +18,8 @@
       "name": "UA Brew",
       "category": "Coffee",
       "prepMinutes": 8,
-      "opens": "0:00",
-      "closes": "7:30",
+      "opens": "07:30",
+      "closes": "18:00",
       "icon": "cafe"
     },
     {

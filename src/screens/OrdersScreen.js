@@ -1,12 +1,11 @@
 // Screen 7 — Order history.
-// Every placed order is saved under the key 'orders'. This tab
-// lists them, filters by store and status, and can put one order
-// back into the cart with Reorder.
+// This tab lists the signed-in account's orders, filters by store
+// and status, and can put one order back into the cart with Reorder.
 import { useState, useEffect } from 'react';
 import { View, Text, Pressable, FlatList, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import campus from '../data/campus.json';
+import { loadOrders } from '../utils/account';
 import { useCart } from '../context/CartContext';
 import AppButton from '../components/AppButton';
 import { colors, spacing, radius, typography } from '../theme/theme';
@@ -119,13 +118,13 @@ export default function OrdersScreen({ navigation }) {
   // Reload every time this tab is opened. A status that changed on
   // the tracking screen is then already saved and shows up here.
   useEffect(() => {
-    function loadOrders() {
-      AsyncStorage.getItem('orders').then((value) => {
-        setOrders(value ? JSON.parse(value) : []);
+    function refreshOrders() {
+      loadOrders().then((list) => {
+        setOrders(list);
       });
     }
-    loadOrders();
-    return navigation.addListener('focus', loadOrders);
+    refreshOrders();
+    return navigation.addListener('focus', refreshOrders);
   }, [navigation]);
 
   function trackOrder(order) {

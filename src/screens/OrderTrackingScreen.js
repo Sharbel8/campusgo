@@ -5,10 +5,10 @@
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import AppButton from '../components/AppButton';
 import { colors, spacing, radius, typography } from '../theme/theme';
 import { loadWallet, saveWallet } from '../utils/wallet';
+import { loadOrders, saveOrders } from '../utils/account';
 
 const STEP_KEYS = ['Received', 'Preparing', 'On the way', 'Delivered'];
 const COURIERS = ['Rami Khoury', 'Nadia Haddad', 'Karim Nassar', 'Maya Saleh'];
@@ -42,14 +42,13 @@ function courierFor(id) {
 }
 
 async function updateSavedOrder(id, changes) {
-  const raw = await AsyncStorage.getItem('orders');
-  const orders = raw ? JSON.parse(raw) : [];
+  const orders = await loadOrders();
   for (let i = 0; i < orders.length; i++) {
     if (orders[i].id === id) {
       orders[i] = { ...orders[i], ...changes };
     }
   }
-  await AsyncStorage.setItem('orders', JSON.stringify(orders));
+  await saveOrders(orders);
 }
 
 export default function OrderTrackingScreen({ route }) {
@@ -63,8 +62,7 @@ export default function OrderTrackingScreen({ route }) {
 
   // Read the order that checkout saved, once.
   useEffect(() => {
-    AsyncStorage.getItem('orders').then((value) => {
-      const orders = value ? JSON.parse(value) : [];
+    loadOrders().then((orders) => {
       let found = null;
       for (let i = 0; i < orders.length; i++) {
         if (orders[i].id === orderId) {

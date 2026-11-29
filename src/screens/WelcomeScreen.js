@@ -16,6 +16,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AppButton from '../components/AppButton';
 import AppTextField from '../components/AppTextField';
+import { useCart } from '../context/CartContext';
+import { withAccountData } from '../utils/account';
 import { colors, spacing, radius, typography } from '../theme/theme';
 
 import uaLogo from '../../assets/ua-logo.png';
@@ -45,6 +47,7 @@ export default function WelcomeScreen({ navigation }) {
 
   // One message under the form (in red appearing for all errors).
   const [error, setError] = useState('');
+  const { reloadCart } = useCart();
 
   const handleLogin = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -62,30 +65,28 @@ export default function WelcomeScreen({ navigation }) {
     const saved = await AsyncStorage.getItem('users');
     const users = saved ? JSON.parse(saved) : [];
 
-    let found = null;
+    let foundIndex = -1;
     for (let i = 0; i < users.length; i++) {
       if (users[i].email === cleanEmail && users[i].password === password) {
-        found = users[i];
+        foundIndex = i;
       }
     }
 
-    if (found === null) {
+    if (foundIndex === -1) {
       setError('Email or password is incorrect.');
       return;
     }
 
-    // Accounts created before the wallet field existed start at 0.
-    if (typeof found.walletBalance !== 'number') {
-      found.walletBalance = 0;
-    }
-    if (!found.transactions) {
-      found.transactions = [];
-    }
+    // Fill any list this account does not have yet, so an older
+    // account starts empty instead of seeing someone else's data.
+    const found = withAccountData(users[foundIndex]);
+    users[foundIndex] = found;
 
     // Remember who is logged in, then open the tabs.
     // replace() removes this screen, so Back cannot return to it.
     await AsyncStorage.setItem('users', JSON.stringify(users));
     await AsyncStorage.setItem('session', JSON.stringify(found));
+    await reloadCart();
     navigation.replace('MainTabs');
   };
 
@@ -145,11 +146,15 @@ export default function WelcomeScreen({ navigation }) {
       password: password,
       walletBalance: 0,
       transactions: [],
+      orders: [],
+      locations: [],
+      cart: [],
     };
 
     users.push(account);
     await AsyncStorage.setItem('users', JSON.stringify(users));
     await AsyncStorage.setItem('session', JSON.stringify(account));
+    await reloadCart();
     navigation.replace('MainTabs');
   };
 

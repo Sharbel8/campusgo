@@ -1,12 +1,13 @@
 // Screen 7 — Profile.
-// The signed-in account is the 'session' saved at login. Delivery
-// spots are a separate list ('locations'): ones you add here, and
-// ones checkout remembers after an order.
+// The signed-in account is the 'session' saved at login. Saved
+// delivery spots are a field on that account.
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import campus from '../data/campus.json';
+import { useCart } from '../context/CartContext';
+import { loadSession, saveLocations } from '../utils/account';
 import AppButton from '../components/AppButton';
 import { colors, spacing, radius, typography } from '../theme/theme';
 
@@ -40,23 +41,22 @@ export default function ProfileScreen({ navigation }) {
   const [buildingId, setBuildingId] = useState('');
   const [room, setRoom] = useState('');
   const [error, setError] = useState('');
+  const { reloadCart } = useCart();
 
   useEffect(() => {
     function load() {
-      AsyncStorage.getItem('session').then((value) => {
-        setUser(value ? JSON.parse(value) : null);
-      });
-      AsyncStorage.getItem('locations').then((value) => {
-        setLocations(value ? JSON.parse(value) : []);
+      loadSession().then((session) => {
+        setUser(session);
+        setLocations(session ? session.locations : []);
       });
     }
     load();
     return navigation.addListener('focus', load);
   }, [navigation]);
 
-  function saveLocations(next) {
+  function storeLocations(next) {
     setLocations(next);
-    AsyncStorage.setItem('locations', JSON.stringify(next));
+    saveLocations(next);
   }
 
   function addLocation() {
@@ -84,7 +84,7 @@ export default function ProfileScreen({ navigation }) {
         room: cleanRoom,
       },
     ].concat(locations);
-    saveLocations(next);
+    storeLocations(next);
     setRoom('');
     setError('');
   }
@@ -96,11 +96,15 @@ export default function ProfileScreen({ navigation }) {
         next.push(locations[i]);
       }
     }
-    saveLocations(next);
+    storeLocations(next);
   }
 
   function signOut() {
+    // Drop the session first, then clear the cart on screen.
+    // reloadCart sees no session, so it does not wipe the saved cart.
     AsyncStorage.removeItem('session').then(() => {
+      return reloadCart();
+    }).then(() => {
       navigation.reset({ index: 0, routes: [{ name: 'Welcome' }] });
     });
   }
