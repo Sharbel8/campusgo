@@ -2,27 +2,20 @@
 // The status moves on its own: Received → Preparing → On the way →
 // Delivered. A timer in useEffect does that, and the cleanup
 // function stops the timer when you leave the screen or cancel.
-import { useState, useEffect } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { View, Text, TextInput, Pressable, FlatList, Animated, Easing, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppButton from '../components/AppButton';
 import { colors, spacing, radius, typography } from '../theme/theme';
 import { loadWallet, saveWallet } from '../utils/wallet';
 import { loadOrders, saveOrders } from '../utils/account';
+import { statusAt, msUntilNextStatus } from '../utils/orderStatus';
 
 const STEP_KEYS = ['Received', 'Preparing', 'On the way', 'Delivered'];
 const COURIERS = ['Rami Khoury', 'Nadia Haddad', 'Karim Nassar', 'Maya Saleh'];
-const STEP_MS = 5000;
 
 function money(amount) {
   return '$' + Number(amount).toFixed(2);
-}
-
-function nextStatus(current) {
-  if (current === 'Received') return 'Preparing';
-  if (current === 'Preparing') return 'On the way';
-  if (current === 'On the way') return 'Delivered';
-  return current;
 }
 
 function stepIndex(status) {
@@ -51,6 +44,54 @@ async function updateSavedOrder(id, changes) {
   await saveOrders(orders);
 }
 
+// One checkpoint in the timeline. When it is reached, its dot grows and
+// the line under it fills in. Animated changes them smoothly instead of
+// jumping. Each row has its own animation values (a hook per row).
+function StepRow({ label, done, active, showLine }) {
+  const reached = useRef(new Animated.Value(0)).current;
+  const lineFill = useRef(new Animated.Value(0)).current;
+
+  // Grow the dot when this checkpoint is reached (current or done).
+  useEffect(() => {
+    Animated.timing(reached, {
+      toValue: done || active ? 1 : 0,
+      duration: 400,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  }, [done, active, reached]);
+
+  // Fill the line under this checkpoint once it is done.
+  useEffect(() => {
+    Animated.timing(lineFill, {
+      toValue: done ? 1 : 0,
+      duration: 400,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: false,
+    }).start();
+  }, [done, lineFill]);
+
+  // Turn the 0..1 values into a scale and a height.
+  const dotScale = reached.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] });
+  const fillHeight = lineFill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+
+  return (
+    <View style={styles.stepRow}>
+      <View style={styles.rail}>
+        <Animated.View
+          style={[styles.dot, done && styles.dotDone, active && styles.dotActive, { transform: [{ scale: dotScale }] }]}
+        />
+        {showLine && (
+          <View style={styles.line}>
+            <Animated.View style={[styles.lineFill, { height: fillHeight }]} />
+          </View>
+        )}
+      </View>
+      <Text style={[styles.stepLabel, done && styles.stepLabelDone]}>{label}</Text>
+    </View>
+  );
+}
+
 export default function OrderTrackingScreen({ route }) {
   const orderId = route.params.orderId;
   const [order, setOrder] = useState(null);
@@ -71,7 +112,8 @@ export default function OrderTrackingScreen({ route }) {
       }
       if (found) {
         setOrder(found);
-        setStatus(found.status);
+        // Work out the status from the time, not from the saved value.
+        setStatus(statusAt(found, Date.now()));
         if (found.rating) {
           setRating(found.rating);
           setRatingSaved(true);
@@ -84,18 +126,22 @@ export default function OrderTrackingScreen({ route }) {
     });
   }, [orderId]);
 
-  // Move the status one step every 5 seconds.
-  // The function returned at the end is the cleanup: it clears the
-  // timer so it does not keep running after cancel or after leaving.
+  // Wait until the status should change, then change it. Each change
+  // starts a new timer. The function returned at the end is the cleanup:
+  // it clears the timer so it does not keep running after cancel or
+  // after leaving the screen.
   useEffect(() => {
-    if (!ready || order === null) return;
-    if (status === 'Delivered' || status === 'Cancelled') return;
+    if (!ready || order === null || status === 'Cancelled') return;
 
+    const wait = msUntilNextStatus(order, Date.now());
+    if (wait === null) return;
+
+    // Wait a little longer so the time has really passed when it fires.
     const timer = setTimeout(() => {
-      const next = nextStatus(status);
+      const next = statusAt(order, Date.now());
       setStatus(next);
       updateSavedOrder(order.id, { status: next });
-    }, STEP_MS);
+    }, wait + 100);
 
     return () => clearTimeout(timer);
   }, [ready, order, status]);
@@ -166,13 +212,7 @@ export default function OrderTrackingScreen({ route }) {
           const done = status !== 'Cancelled' && current >= index;
           const active = status !== 'Cancelled' && current === index;
           return (
-            <View style={styles.stepRow}>
-              <View style={styles.rail}>
-                <View style={[styles.dot, done && styles.dotDone, active && styles.dotActive]} />
-                {index < steps.length - 1 && <View style={[styles.line, done && styles.lineDone]} />}
-              </View>
-              <Text style={[styles.stepLabel, done && styles.stepLabelDone]}>{item.label}</Text>
-            </View>
+            <StepRow label={item.label} done={done} active={active} showLine={index < steps.length - 1} />
           );
         }}
         ListFooterComponent={
@@ -245,7 +285,7 @@ const styles = StyleSheet.create({
   dotDone: { backgroundColor: colors.success, borderColor: colors.success },
   dotActive: { backgroundColor: colors.warning, borderColor: colors.warning },
   line: { width: 2, flex: 1, minHeight: 28, backgroundColor: colors.border },
-  lineDone: { backgroundColor: colors.success },
+  lineFill: { position: 'absolute', top: 0, left: 0, width: 2, backgroundColor: colors.success },
   stepLabel: { flex: 1, color: colors.textMuted, fontSize: 16, paddingBottom: spacing.lg },
   stepLabelDone: { color: colors.text, fontWeight: '700' },
   rateCard: {

@@ -6,6 +6,7 @@ import { View, Text, Pressable, FlatList, Alert, StyleSheet } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import campus from '../data/campus.json';
 import { loadOrders } from '../utils/account';
+import { statusAt } from '../utils/orderStatus';
 import { useCart } from '../context/CartContext';
 import AppButton from '../components/AppButton';
 import { colors, spacing, radius, typography } from '../theme/theme';
@@ -115,12 +116,18 @@ export default function OrdersScreen({ navigation }) {
   const storeFilters = [{ id: 'all', name: 'All stores' }].concat(campus.stores);
   const visible = matchingOrders(orders, storeId, status);
 
-  // Reload every time this tab is opened. A status that changed on
-  // the tracking screen is then already saved and shows up here.
+  // Reload every time this tab is opened. Each order's status is
+  // worked out from the current time, so it is right even if the
+  // tracking screen was never opened after the order was placed.
   useEffect(() => {
     function refreshOrders() {
       loadOrders().then((list) => {
-        setOrders(list);
+        const now = Date.now();
+        const withStatus = [];
+        for (let i = 0; i < list.length; i++) {
+          withStatus.push({ ...list[i], status: statusAt(list[i], now) });
+        }
+        setOrders(withStatus);
       });
     }
     refreshOrders();
