@@ -225,7 +225,8 @@ export default function PrintingScreen({ navigation }) {
     resetForm();
     Alert.alert('Added to cart', item.name + ' was added to your UA Copy order.', [
       { text: 'Keep printing', style: 'cancel' },
-      { text: 'Go to cart', onPress: () => navigation.navigate('Cart') },
+      // Cart is a tab inside MainTabs, so name the tab and its parent.
+      { text: 'Go to cart', onPress: () => navigation.navigate('MainTabs', { screen: 'Cart' }) },
     ]);
   }
 
@@ -262,7 +263,7 @@ export default function PrintingScreen({ navigation }) {
 
   // ---- Screen ----------------------------------------------------
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       {/* keyboardShouldPersistTaps: tapping a button closes the keyboard AND presses it */}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={typography.eyebrow}>Printing office</Text>
