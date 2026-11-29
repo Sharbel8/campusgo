@@ -1,6 +1,6 @@
 // =============================================================
 // MainTabs — the bottom tab bar the user sees after logging in.
-// 5 tabs: Home, Print, Cart, Orders, Profile.
+// 4 tabs: Home, Cart, Orders, Profile. (Printing opens from the UA Copy card.)
 // =============================================================
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,7 +8,6 @@ import { colors } from '../theme/theme';
 import { useCart } from '../context/CartContext';
 
 import HomeScreen from '../screens/HomeScreen';
-import PrintingScreen from '../screens/PrintingScreen';
 import CartScreen from '../screens/CartScreen';
 import OrdersScreen from '../screens/OrdersScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -18,7 +17,6 @@ const Tab = createBottomTabNavigator();
 // Icon for each tab: [icon when selected, icon when not selected]
 const TAB_ICONS = {
   Home: ['storefront', 'storefront-outline'],
-  Print: ['print', 'print-outline'],
   Cart: ['bag-handle', 'bag-handle-outline'],
   Orders: ['receipt', 'receipt-outline'],
   Profile: ['person', 'person-outline'],
@@ -48,7 +46,6 @@ export default function MainTabs() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Print" component={PrintingScreen} />
       <Tab.Screen
         name="Cart"
         component={CartScreen}

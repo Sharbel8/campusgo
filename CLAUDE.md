@@ -47,7 +47,7 @@ src/theme/theme.js          design tokens + React Navigation theme
 src/navigation/
   RootNavigator.js          native STACK: Welcome, MainTabs, StoreMenu, ProductDetails,
                             Checkout, OrderTracking, Wallet
-  MainTabs.js               BOTTOM TABS: Home, Print, Cart, Orders, Profile
+  MainTabs.js               BOTTOM TABS: Home, Cart, Orders, Profile (Printing opens from the UA Copy card on Home)
 src/screens/                one file per screen
 src/components/             AppButton, AppTextField, ProductImage, CartButton,
                             PlaceholderScreen (temporary)

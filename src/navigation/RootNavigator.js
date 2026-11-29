@@ -2,7 +2,7 @@
 // RootNavigator — the main STACK of the app having tabs inside stack
 //
 //   Welcome            (login, no header)
-//   MainTabs           (the 5 bottom tabs, no header)
+//   MainTabs           (the 4 bottom tabs, no header)
 //   StoreMenu          ┐
 //   ProductDetails     │ detail screens pushed ON TOP of the tabs,
 //   Checkout           │ with a back arrow, and the tab bar hidden
@@ -27,6 +27,7 @@ import ProductDetailsScreen from '../screens/ProductDetailsScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import OrderTrackingScreen from '../screens/OrderTrackingScreen';
 import WalletScreen from '../screens/WalletScreen';
+import PrintingScreen from '../screens/PrintingScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -82,6 +83,8 @@ export default function RootNavigator() {
       <Stack.Screen name="Checkout" component={CheckoutScreen} />
       <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} options={{ title: 'Track order' }} />
       <Stack.Screen name="Wallet" component={WalletScreen} />
+      {/* the UA Copy (Printing Office) form, opened from its card on Home */}
+      <Stack.Screen name="Printing" component={PrintingScreen} options={{ title: 'UA Copy' }} />
     </Stack.Navigator>
   );
 }

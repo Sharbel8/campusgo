@@ -119,6 +119,12 @@ export default function HomeScreen({ navigation }) {
   }, [navigation]);
 
   function openStore(store) {
+    // The printing office opens its form even when closed (the form
+    // says it cannot be ordered until the office opens).
+    if (store.id === 'printing') {
+      navigation.navigate('Printing');
+      return;
+    }
     // A closed store is shown, but it cannot take an order.
     if (!isStoreOpen(store)) {
       return;
