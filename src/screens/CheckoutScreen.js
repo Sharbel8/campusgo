@@ -2,7 +2,7 @@
 // The user picks a building, a room, and a class break, then pays
 // with the Campus Wallet or with cash. Wallet is refused when the
 // balance is too low. A slot is disabled if it has passed, or if
-// the store cannot prepare the order before that break starts.
+// the store cannot have the order ready before that break ends.
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -72,12 +72,13 @@ function slotProblem(slot, prepMinutes) {
     return '';
   }
   const now = minutesNow();
-  const start = toMinutes(slot.start);
   const end = toMinutes(slot.end);
   if (end <= now) {
     return 'Already passed';
   }
-  if (start < now + prepMinutes) {
+  // The order is ready at now + prep. It must be ready before the break
+  // ends, so it can still arrive inside the break.
+  if (now + prepMinutes > end) {
     return 'Too soon to prepare';
   }
   return '';
@@ -217,7 +218,7 @@ export default function CheckoutScreen({ navigation }) {
       <Text style={styles.label}>CLASS BREAK</Text>
       <Text style={styles.hint}>
         {store
-          ? store.name + ' needs ' + store.prepMinutes + ' min, so a break that starts sooner is disabled.'
+          ? store.name + ' needs ' + store.prepMinutes + ' min, so a break that ends before the order is ready is disabled.'
           : ''}
       </Text>
       <FlatList
