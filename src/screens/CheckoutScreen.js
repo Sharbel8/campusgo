@@ -264,6 +264,7 @@ export default function CheckoutScreen({ navigation }) {
         title={placing ? 'Please wait…' : 'Place order · ' + money(total)}
         onPress={placeOrder}
         disabled={placing || !open || items.length === 0}
+        style={styles.placeOrder}
       />
     </View>
   );
@@ -339,4 +340,5 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   error: { color: colors.danger, fontSize: 14, marginTop: spacing.md, marginBottom: spacing.sm },
+  placeOrder: { marginTop: spacing.lg },
 });
