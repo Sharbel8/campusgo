@@ -198,12 +198,12 @@ export default function OrdersScreen({ navigation }) {
         'Your cart has items from another store. Empty it and add this order?',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Empty cart', style: 'destructive', onPress: () => putInCart(order, true) },
+          { text: 'Empty cart', style: 'destructive', onPress: () => putInCart(order, true) },//running the reorder function with emptying the cart
         ]
       );
       return;
     }
-    putInCart(order, false);
+    putInCart(order, false);//running the reorder function without emptying the cart
   }
 
   return (
