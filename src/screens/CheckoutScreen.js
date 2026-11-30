@@ -72,13 +72,14 @@ function slotProblem(slot, prepMinutes) {
     return '';
   }
   const now = minutesNow();
+  const start = toMinutes(slot.start);
   const end = toMinutes(slot.end);
   if (end <= now) {
     return 'Already passed';
   }
-  // The order is ready at now + prep. It must be ready before the break
-  // ends, so it can still arrive inside the break.
-  if (now + prepMinutes > end) {
+  // The order must be ready before the break starts, so the courier
+  // has the break window to deliver it.
+  if (start < now + prepMinutes) {
     return 'Too soon to prepare';
   }
   return '';
@@ -218,7 +219,7 @@ export default function CheckoutScreen({ navigation }) {
       <Text style={styles.label}>CLASS BREAK</Text>
       <Text style={styles.hint}>
         {store
-          ? store.name + ' needs ' + store.prepMinutes + ' min, so a break that ends before the order is ready is disabled.'
+          ? store.name + ' needs ' + store.prepMinutes + ' min, so a break that starts sooner is disabled.'
           : ''}
       </Text>
       <FlatList
