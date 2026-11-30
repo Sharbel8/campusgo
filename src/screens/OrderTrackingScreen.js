@@ -10,6 +10,7 @@ import { colors, spacing, radius, typography } from '../theme/theme';
 import { loadWallet, saveWallet } from '../utils/wallet';
 import { loadOrders, saveOrders } from '../utils/account';
 import { statusAt, msUntilNextStatus } from '../utils/orderStatus';
+import campus from '../data/campus.json';
 
 const STEP_KEYS = ['Received', 'Preparing', 'On the way', 'Delivered'];
 const COURIERS = ['Rami Khoury', 'Nadia Haddad', 'Karim Nassar', 'Maya Saleh'];
@@ -32,6 +33,26 @@ function courierFor(id) {
     total = total + id.charCodeAt(i);
   }
   return COURIERS[total % COURIERS.length];
+}
+
+// Clock text for a Date, like "15:56".
+function clockText(date) {
+  const hh = date.getHours() < 10 ? '0' + date.getHours() : String(date.getHours());
+  const mm = date.getMinutes() < 10 ? '0' + date.getMinutes() : String(date.getMinutes());
+  return hh + ':' + mm;
+}
+
+// When the store should have the order ready: the order time plus
+// the store's preparation time (minutes).
+function readyTime(order) {
+  let prep = 0;
+  for (let i = 0; i < campus.stores.length; i++) {
+    if (campus.stores[i].id === order.storeId) {
+      prep = campus.stores[i].prepMinutes;
+    }
+  }
+  const ms = new Date(order.createdAt).getTime() + prep * 60000;
+  return clockText(new Date(ms));
 }
 
 async function updateSavedOrder(id, changes) {
@@ -195,8 +216,11 @@ export default function OrderTrackingScreen({ route }) {
             <View style={styles.infoCard}>
               <Text style={styles.infoLabel}>COURIER</Text>
               <Text style={styles.infoValue}>{courierFor(orderId)}</Text>
-              <Text style={styles.infoLabel}>ARRIVING</Text>
+              <Text style={styles.infoLabel}>DELIVERY TIME</Text>
               <Text style={styles.infoValue}>{order && order.slotLabel ? order.slotLabel : 'During the next break'}</Text>
+              {order && order.createdAt && (
+                <Text style={styles.infoNote}>Ready around {readyTime(order)}</Text>
+              )}
               {order && (
                 <Text style={styles.infoNote}>
                   {order.storeName} · {money(order.total)} · {order.payment === 'wallet' ? 'Campus Wallet' : 'Cash'}
