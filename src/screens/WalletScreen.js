@@ -13,7 +13,7 @@ function money(amount) {
   return '$' + Number(amount).toFixed(2);
 }
 
-function when(iso) {
+function when(iso) { //formatting the date and time from this ISO string to a more readable format
   if (!iso) return '';
   const date = new Date(iso);
   const minutes = date.getMinutes();

@@ -247,7 +247,7 @@ export default function WelcomeScreen({ navigation }) {
             label="UNIVERSITY EMAIL"
             value={email}
             onChangeText={setEmail}
-            placeholder="name@ua.edu.lb"
+            placeholder="ID@ua.edu.lb"
             autoCapitalize="none"
             keyboardType="email-address"
           />
